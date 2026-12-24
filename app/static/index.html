@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>英文 OCR 文字提取</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f5fe8'/%3E%3Cpath d='M18 22h28M18 32h22M18 42h16' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-main">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5a1 1 0 0 1 1-1h3"></path>
+            <path d="M16 4h3a1 1 0 0 1 1 1v3"></path>
+            <path d="M20 16v3a1 1 0 0 1-1 1h-3"></path>
+            <path d="M8 20H5a1 1 0 0 1-1-1v-3"></path>
+            <path d="M8 9h8"></path>
+            <path d="M8 12h6"></path>
+            <path d="M8 15h4"></path>
+          </svg>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow">LOCAL OCR TOOL</p>
+          <h1>英文 OCR 文字提取</h1>
+          <p class="subtitle">上传一张图片，自动提取图片中的英文文字：过滤中文内容，保留数字、撇号与标点符号，尽量还原空格与换行。</p>
+        </div>
+      </div>
+      <div class="engine-badge" id="engineBadge" data-state="loading" title="正在检查本地 OCR 引擎">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="engineText">正在检查本地引擎…</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="card upload-card" aria-labelledby="uploadTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="uploadTitle">上传图片</h2>
+            <p class="card-hint" id="uploadHint">支持 PNG、JPG、BMP、WEBP、TIFF，最大 20 MB</p>
+          </div>
+          <button type="button" class="ghost-btn" id="changeBtn" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+              <path d="M21 3v6h-6"></path>
+            </svg>
+            <span>更换图片</span>
+          </button>
+        </div>
+
+        <input type="file" id="fileInput" class="visually-hidden" tabindex="-1" aria-hidden="true"
+               accept="image/png,image/jpeg,image/bmp,image/webp,image/tiff,.png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff">
+
+        <div class="dropzone" id="dropZone" role="button" tabindex="0" aria-label="选择或拖拽图片到此处上传">
+          <div class="drop-prompt" id="dropPrompt">
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"></path>
+                <path d="m7 9 5-5 5 5"></path>
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+              </svg>
+            </div>
+            <p class="drop-title">拖拽图片到此处，或点击选择</p>
+            <p class="drop-sub">一次上传一张图片，选择后将自动开始识别</p>
+          </div>
+
+          <div class="preview-wrap" id="previewWrap" hidden>
+            <img id="previewImage" alt="待识别图片预览">
+          </div>
+
+          <div class="loading-overlay" id="loadingOverlay" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>正在识别图片中的英文…</span>
+          </div>
+        </div>
+
+        <div class="file-row" id="fileRow" hidden>
+          <div class="file-info">
+            <span class="file-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 3v5h5"></path>
+                <path d="M9 13h6"></path>
+                <path d="M9 17h4"></path>
+              </svg>
+            </span>
+            <div class="file-text">
+              <span class="file-name" id="fileName"></span>
+              <span class="file-size" id="fileSize"></span>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button type="button" class="text-btn zoom-trigger" id="zoomBtn" title="放大查看原图，方便比对识别结果">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                <path d="m15.5 15.5 4.5 4.5"></path>
+                <path d="M10.5 8v5"></path>
+                <path d="M8 10.5h5"></path>
+              </svg>
+              <span>放大原图</span>
+            </button>
+            <button type="button" class="text-btn danger" id="clearBtn">清空</button>
+          </div>
+        </div>
+
+        <div class="error-bar" id="errorBar" role="alert" hidden>
+          <span class="error-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 8v5"></path>
+              <path d="M12 16.5h.01"></path>
+            </svg>
+          </span>
+          <span class="error-text" id="errorText"></span>
+          <button type="button" class="icon-btn" id="errorCloseBtn" aria-label="关闭错误提示">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12"></path>
+              <path d="M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="tips">
+          <p class="tips-title">识别说明</p>
+          <ul>
+            <li>自动过滤中文等非英文内容；英文、数字、撇号、连字符、破折号及标点符号均保留；不做拼写或大小写纠正。</li>
+            <li>尽可能还原英文单词之间的多个空格、换行与空行。</li>
+            <li>图片越清晰、文字越大、背景越干净，识别越准确。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-labelledby="resultTitle">
+        <div class="card-head result-head">
+          <div>
+            <h2 id="resultTitle">识别结果</h2>
+            <p class="card-hint" id="resultStatus">等待上传图片</p>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="ghost-btn" id="retryBtn" hidden disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+                <path d="M21 3v6h-6"></path>
+              </svg>
+              <span>重新识别</span>
+            </button>
+            <button type="button" class="primary-btn" id="copyBtn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span id="copyLabel">复制文本</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="meta-bar" id="metaBar" hidden aria-label="识别统计">
+          <span class="chip">
+            <span class="chip-label">耗时</span>
+            <strong id="metaTime">—</strong>
+          </span>
+          <span class="chip" id="confidenceChip">
+            <span class="chip-label">平均置信度</span>
+            <strong id="metaConfidence">—</strong>
+          </span>
+          <span class="chip">
+            <span class="chip-label">单词</span>
+            <strong id="metaWords">—</strong>
+          </span>
+          <span class="chip">
+            <span class="chip-label">行数</span>
+            <strong id="metaLines">—</strong>
+          </span>
+        </div>
+
+        <div class="warning-bar" id="confidenceWarning" hidden>
+          <span class="warning-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+          </span>
+          <span>平均置信度偏低，部分文字可能识别不准，建议上传更清晰、文字更大的图片。</span>
+        </div>
+
+        <div class="result-box">
+          <textarea id="resultText" class="result-text" readonly wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="识别结果" placeholder="识别结果将显示在这里…"></textarea>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>完全本地运行 · 开源免费引擎 Tesseract</span>
+      <span>图片仅在本机处理，不会上传到网络</span>
+    </footer>
+  </div>
+
+  <div class="image-modal" id="imageModal" hidden>
+    <div class="image-modal-panel" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle" aria-describedby="imageModalHint">
+      <div class="image-modal-head">
+        <div class="image-modal-heading">
+          <h2 id="imageModalTitle">原图预览</h2>
+          <p class="image-modal-meta" id="imageModalMeta"></p>
+        </div>
+        <div class="image-modal-tools">
+          <button type="button" class="modal-tool-btn" id="zoomOutBtn" title="缩小 (-)" aria-label="缩小图片" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"></circle>
+              <path d="m15.5 15.5 4.5 4.5"></path>
+              <path d="M8 10.5h5"></path>
+            </svg>
+          </button>
+          <span class="zoom-level" id="zoomLevel" aria-live="polite">适应窗口</span>
+          <button type="button" class="modal-tool-btn" id="zoomInBtn" title="放大 (+)" aria-label="放大图片" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"></circle>
+              <path d="m15.5 15.5 4.5 4.5"></path>
+              <path d="M10.5 8v5"></path>
+              <path d="M8 10.5h5"></path>
+            </svg>
+          </button>
+          <button type="button" class="ghost-btn modal-fit-btn" id="fitBtn" title="适应窗口 (0)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+              <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+              <path d="M21 16v3a2 2 0 0 1-2 2h-3"></path>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            <span>适应窗口</span>
+          </button>
+          <button type="button" class="modal-close-btn" id="modalCloseBtn" title="关闭 (Esc)" aria-label="关闭原图预览">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12"></path>
+              <path d="M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="image-modal-body" id="imageModalBody">
+        <div class="image-modal-stage" id="imageModalStage">
+          <img id="modalImage" alt="原图放大预览" draggable="false">
+        </div>
+      </div>
+      <div class="image-modal-foot">
+        <span id="imageModalHint">双击图片快速放大 / 还原，按住 Ctrl 滚轮可缩放</span>
+        <span id="imageModalDims"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="visually-hidden" id="liveRegion" aria-live="polite"></div>
+</body>
+</html>
