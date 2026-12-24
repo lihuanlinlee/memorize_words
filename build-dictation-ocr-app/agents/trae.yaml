@@ -1,0 +1,4 @@
+interface:
+  display_name: "英语默写与 OCR 工具开发"
+  short_description: "本地离线英语默写与 OCR 批改工具的开发、测试与排障指南"
+  default_prompt: "使用 $build-dictation-ocr-app 为本地英语默写与 OCR 工具新增功能并完成回归验证。"

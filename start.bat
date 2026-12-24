@@ -1,12 +1,11 @@
 @echo off
-chcp 65001 >nul
 setlocal
-title 英文 OCR 文字提取
+title English Dictation and OCR Tool
 cd /d "%~dp0"
 set "PYTHONUTF8=1"
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [错误] 未找到虚拟环境 .venv，请先在项目目录执行 uv sync。
+    echo [ERROR] Virtual environment .venv not found. Run "uv sync" first.
     pause
     exit /b 1
 )
@@ -14,7 +13,7 @@ if not exist ".venv\Scripts\python.exe" (
 ".venv\Scripts\python.exe" run.py %*
 if errorlevel 1 (
     echo.
-    echo 程序异常退出，请查看上方日志。
+    echo The program exited with an error. See the log above.
     pause
 )
 endlocal

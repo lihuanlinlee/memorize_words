@@ -261,8 +261,13 @@ def _run_tesseract_attempt(
         raise OcrProcessingError() from exc
 
 
-def recognize(prepared: PreparedImage) -> OcrResult:
-    """Run OCR on a prepared image and return reconstructed text + metadata."""
+def recognize(prepared: PreparedImage, *, psm_hint: int | None = None) -> OcrResult:
+    """Run OCR on a prepared image and return reconstructed text + metadata.
+
+    ``psm_hint`` lets callers that know the layout (e.g. a single column of
+    dictation answers) request a specific Tesseract page segmentation mode.
+    Without it the original adaptive OCR behaviour is unchanged.
+    """
 
     info = get_engine_info()
     image = prepared.image
@@ -314,13 +319,22 @@ def recognize(prepared: PreparedImage) -> OcrResult:
                     info, image_path, output_base, psm, timeout=remaining
                 )
 
-            # 1) Initial recognition at the default segmentation mode.
+            # 1) Initial recognition at the default (or hinted) segmentation mode.
             initial_scale = _initial_scale(width, height)
-            best = _Attempt(layout=run_attempt(initial_scale, 3), scale=initial_scale, psm=3)
+            best = _Attempt(
+                layout=run_attempt(initial_scale, 3 if psm_hint is None else psm_hint),
+                scale=initial_scale,
+                psm=3 if psm_hint is None else psm_hint,
+            )
 
             # 2) No words: try alternative page segmentation modes on the same image.
             if best.layout.word_count == 0:
-                for psm in (6, 11):
+                fallback_psms = (
+                    (6, 11)
+                    if psm_hint is None
+                    else tuple(psm for psm in (3, 4, 6, 11) if psm != psm_hint)
+                )
+                for psm in fallback_psms:
                     candidate = _Attempt(
                         layout=run_attempt(initial_scale, psm),
                         scale=initial_scale,
@@ -334,7 +348,10 @@ def recognize(prepared: PreparedImage) -> OcrResult:
             if best.layout.word_count == 0:
                 fallback_scale = _next_upscale(initial_scale, width, height)
                 if fallback_scale is not None:
-                    for psm in (3, 6, 11):
+                    retry_psms = (
+                        (3, 6, 11) if psm_hint is None else (psm_hint, 6, 4, 11, 3)
+                    )
+                    for psm in dict.fromkeys(retry_psms):
                         candidate = _Attempt(
                             layout=run_attempt(fallback_scale, psm),
                             scale=fallback_scale,

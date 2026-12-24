@@ -1,4 +1,4 @@
-"""Launch the local OCR web tool.
+"""Launch the local English dictation + OCR web tool.
 
 Usage:
     .venv\\Scripts\\python.exe run.py [--host 127.0.0.1] [--port 8000] [--no-browser]
@@ -55,7 +55,7 @@ def _display_host(host: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="英文 OCR 文字提取本地工具")
+    parser = argparse.ArgumentParser(description="英语默写与 OCR 本地工具")
     parser.add_argument("--host", default=DEFAULT_HOST, help="监听地址（默认 127.0.0.1）")
     parser.add_argument(
         "--port",
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["OCR_OPEN_BROWSER"] = "0" if args.no_browser else "1"
 
     url = f"http://{_display_host(args.host)}:{port}/"
-    print(f"英文 OCR 文字提取 已启动：{url}", flush=True)
+    print(f"英语默写与 OCR 工具 已启动：{url}", flush=True)
     if args.no_browser:
         print("按 Ctrl+C 停止服务。", flush=True)
 
